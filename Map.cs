@@ -9,18 +9,19 @@ namespace EscapeRoomFinal
 {
     internal class Map
     {
-        private char[,] map;
-        private int width;
-        private int length;
+        public char[,] map;
+        public int width;
+        public int length;
         private bool correctInput = true; //???
-        private char Wall = '#';
-        private char Floor = ' ';
-        private char Key = 'K';
-        private char Door = 'D';
-        private char Player = 'P';
-        private Vector2 keyPosition;
-        private Vector2 playerPosition;
-        private Vector2 doorPosition;
+        public bool playerHasKey;
+        public char Wall = '#';
+        public char Floor = ' ';
+        public char Key = 'K';
+        public char Door = 'D';
+        public char Player = 'P';
+        public Vector2 keyPosition;
+        public Vector2 playerPosition;
+        public Vector2 doorPosition;
 
         public Map()
         {
@@ -30,7 +31,7 @@ namespace EscapeRoomFinal
             SetRandomDoor();
             SetRandomPlayerPosition();
             SetRandomKeyPosition();
-            PlaceElements();
+            PlaceThings();
             PrintMap();
 
         }
@@ -62,6 +63,7 @@ namespace EscapeRoomFinal
                 if (!correctInput)
                     Console.WriteLine("Sadly this was not a number. Define the length in form of NUMBERS(for example 15)");
             } while (!correctInput);
+            Console.Clear();
 
         }
         public void GenerateMap()
@@ -120,10 +122,9 @@ namespace EscapeRoomFinal
             int playerPosY;
             int playerPosX;
 
-            playerPosY = random.Next(1, length - 2); //Random Zahl zwischen 1 und zB 10 - 2 .. damit es im Array ist und nicht in der Wand 
+            playerPosY = random.Next(1, length - 2); //Random Zahl zwischen Index 1 auf yAchse und der Länge des Raumes - 2 Indexfelder .. damit der Spieler innerhalb des begehbaren Boden spawnt und nicht in der Wand oder Tür 
             playerPosX = random.Next(1, width - 2);
 
-            //TODO: Checken, ob der Key an derselben Stelle ist 
             return playerPosition = new Vector2(playerPosX, playerPosY);
         }
 
@@ -138,13 +139,13 @@ namespace EscapeRoomFinal
             {
                 keyPositionY = random.Next(1, length - 2);
                 keyPositionX = random.Next(1, width - 2);
-                samePos = (keyPositionY == (int)playerPosition.Y) && (keyPositionX == (int)playerPosition.X); //Bei unterschiedlicher Pos ist samePos = false und while beendet sich
+                samePos = (keyPositionY == (int)playerPosition.Y) && (keyPositionX == (int)playerPosition.X); //Bei unterschiedlicher Pos ist samePos = false und while beendet sich && Prüft ob Spieler und Schlüssel auf selber Position spawnen
 
             }
             return keyPosition = new Vector2(keyPositionY, keyPositionX);
 
         }
-        private void PlaceElements()
+        private void PlaceThings()
         {
             map[(int)doorPosition.Y, (int)doorPosition.X] = Door;
             map[(int)playerPosition.Y, (int)playerPosition.X] = Player;
@@ -154,6 +155,7 @@ namespace EscapeRoomFinal
 
         public void PrintMap()
         {
+            Console.SetCursorPosition(0, 0);
             for (int y = 0; y < map.GetLength(0); y++)
             {
                 Console.WriteLine();
@@ -165,7 +167,67 @@ namespace EscapeRoomFinal
 
 
         }
+        public void HasKey() 
+        {
+            if( playerPosition.X == keyPosition.X && playerPosition.Y == keyPosition.Y) 
+            {
+                playerHasKey = true;
+            
+            }
+        }
 
+
+        public void PlayerMovement()
+        {
+            ConsoleKey key = Console.ReadKey(true).Key;
+
+            int newX = playerPosition.X;
+            int newY = playerPosition.Y;
+
+            switch (key)
+            {
+                case ConsoleKey.W:
+                    newY--;
+                    break;
+                case ConsoleKey.S:
+                    newY++;
+                    break;
+                case ConsoleKey.A:
+                    newX--;
+                    break;
+                case ConsoleKey.D:
+                    newX++;
+                    break;
+                default:
+                    return;
+            }
+
+            if (map[newY, newX] != Wall && map[newY, newX] != Door)
+            {
+                map[playerPosition.Y, playerPosition.X] = Floor;
+
+                playerPosition.X = newX;
+                playerPosition.Y = newY;
+
+                map[newY, newX] = Player;
+
+                PrintMap();
+            }
+            if (map[newY, newX] == Door && playerHasKey) 
+            {
+                map[playerPosition.Y, playerPosition.X] = Floor;
+                playerPosition.X = newX;
+                playerPosition.Y = newY;
+
+                map[newY, newX] = Player;
+
+                PrintMap();
+                Console.WriteLine("Happy Birthday");
+            
+            
+            }
+
+        }   
     }
 }
     
