@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
+using System.Timers;
 
 namespace EscapeRoomFinal
 {
@@ -22,6 +23,7 @@ namespace EscapeRoomFinal
         public Vector2 keyPosition;
         public Vector2 playerPosition;
         public Vector2 doorPosition;
+        public Timer timer;
 
         public Map()
         {
@@ -33,8 +35,12 @@ namespace EscapeRoomFinal
             SetRandomKeyPosition();
             PlaceThings();
             PrintMap();
-
+            timer = new Timer(3000);
         }
+
+
+
+
 
         private void SetRoomWidth()
         {
@@ -58,7 +64,7 @@ namespace EscapeRoomFinal
             Console.WriteLine("Good Job, now define the length of your Escaperoom in form of numbers and cofirm with ENTER");
             do
             {
-                UserInput = Console.ReadLine();
+                UserInput = Console.ReadLine()!;
                 correctInput = int.TryParse(UserInput, out length);
                 if (!correctInput)
                     Console.WriteLine("Sadly this was not a number. Define the length in form of NUMBERS(for example 15)");
@@ -142,15 +148,14 @@ namespace EscapeRoomFinal
                 samePos = (keyPositionY == (int)playerPosition.Y) && (keyPositionX == (int)playerPosition.X); //Bei unterschiedlicher Pos ist samePos = false und while beendet sich && Prüft ob Spieler und Schlüssel auf selber Position spawnen
 
             }
-            return keyPosition = new Vector2(keyPositionY, keyPositionX);
+            return keyPosition = new Vector2(keyPositionX, keyPositionY);
 
         }
-        private void PlaceThings()
+        private void PlaceThings()// Plaziert die vorher instanzierten Objekte auf den zugewiesenen Indexpositionen auf der Map
         {
             map[(int)doorPosition.Y, (int)doorPosition.X] = Door;
             map[(int)playerPosition.Y, (int)playerPosition.X] = Player;
             map[(int)keyPosition.Y, (int)keyPosition.X] = Key;
-
         }
 
         public void PrintMap()
@@ -167,22 +172,34 @@ namespace EscapeRoomFinal
 
 
         }
-        public void HasKey() 
+        public void HasKey()
         {
-            if( playerPosition.X == keyPosition.X && playerPosition.Y == keyPosition.Y) 
+            if (playerPosition.X == keyPosition.X && playerPosition.Y == keyPosition.Y)
             {
                 playerHasKey = true;
-            
+
             }
         }
 
 
         public void PlayerMovement()
         {
+            if (timer.checkiftimerisdone())
+            {
+                if (!playerHasKey)
+                {
+                    map[keyPosition.Y, keyPosition.X] = Floor;
+                    SetRandomKeyPosition();
+                    timer = new Timer(3000);
+                    PlaceThings();
+                    PrintMap();
+                }
+            }
             ConsoleKey key = Console.ReadKey(true).Key;
 
             int newX = playerPosition.X;
             int newY = playerPosition.Y;
+
 
             switch (key)
             {
@@ -213,7 +230,7 @@ namespace EscapeRoomFinal
 
                 PrintMap();
             }
-            if (map[newY, newX] == Door && playerHasKey) 
+            if (map[newY, newX] == Door && playerHasKey)
             {
                 map[playerPosition.Y, playerPosition.X] = Floor;
                 playerPosition.X = newX;
@@ -222,13 +239,13 @@ namespace EscapeRoomFinal
                 map[newY, newX] = Player;
 
                 PrintMap();
-                Console.WriteLine("Happy Birthday");
-            
-            
+                Console.Clear();
+                Console.WriteLine("Congratulations ! You got the Key and are free ! Your Great! :)");
+                
             }
 
-        }   
+        }
     }
 }
-    
+
 
