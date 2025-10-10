@@ -14,7 +14,10 @@ namespace EscapeRoomFinal
         public int width;
         public int length;
         private bool correctInput = true; //???
+        private bool correctWidth = false;
+        private bool correctLength = false;
         public bool playerHasKey;
+        public bool gameWon;
         public char Wall = '#';
         public char Floor = ' ';
         public char Key = 'K';
@@ -24,6 +27,7 @@ namespace EscapeRoomFinal
         public Vector2 playerPosition;
         public Vector2 doorPosition;
         public Timer timer;
+
 
         public Map()
         {
@@ -36,6 +40,7 @@ namespace EscapeRoomFinal
             PlaceThings();
             PrintMap();
             timer = new Timer(3000);
+
         }
 
 
@@ -45,16 +50,21 @@ namespace EscapeRoomFinal
         private void SetRoomWidth()
         {
             string UserInput;
-            Console.WriteLine("Welcome Player ! Please define the width of your Escaperoom in form of numbers and confirm with ENTER");
+            Console.WriteLine("Please define the width of your Escaperoom in form of numbers between 10 and 30 and confirm with ENTER");
             do
             {
-                UserInput = Console.ReadLine();
+                UserInput = Console.ReadLine()!;
                 correctInput = int.TryParse(UserInput, out width);
-                if (!correctInput)
+                if (width > 10 && width < 30)
                 {
-                    Console.WriteLine("Sadly this was not a number. Define the width in form of NUMBERS(for example 15)");
+                    correctWidth = true;
                 }
-            } while (!correctInput);
+                else
+                {
+                    Console.WriteLine("Sadly this was not a correct number. Define the width in form of NUMBERS BETWEEN 10 and 30(for example 15)");
+                }
+            
+            } while (!correctInput || !correctWidth);
             Console.Clear();
         }
 
@@ -66,9 +76,15 @@ namespace EscapeRoomFinal
             {
                 UserInput = Console.ReadLine()!;
                 correctInput = int.TryParse(UserInput, out length);
-                if (!correctInput)
-                    Console.WriteLine("Sadly this was not a number. Define the length in form of NUMBERS(for example 15)");
-            } while (!correctInput);
+                if (length > 10 && length < 30)
+                {
+                    correctLength = true;
+                }
+                else
+                {
+                    Console.WriteLine("Sadly this was not a correct number. Define the width in form of NUMBERS BETWEEN 10 and 30(for example 15)");
+                }
+            } while (!correctInput || !correctLength);
             Console.Clear();
 
         }
@@ -91,7 +107,7 @@ namespace EscapeRoomFinal
         }
 
 
-        private void SetRandomDoor()
+        private void SetRandomDoor() // Definiert am Rand der Karte eine zufällige Position für die Tür.
         {
             Random rand = new Random();
 
@@ -99,7 +115,7 @@ namespace EscapeRoomFinal
             int doorY = 0;
             int doorX = 0;
 
-            switch (side)
+            switch (side) // 
             {
                 case 0: // Oben
                     doorY = 0;
@@ -205,15 +221,19 @@ namespace EscapeRoomFinal
             {
                 case ConsoleKey.W:
                     newY--;
+                    Console.Beep(800, 50);
                     break;
                 case ConsoleKey.S:
                     newY++;
+                    Console.Beep(600, 50);
                     break;
                 case ConsoleKey.A:
                     newX--;
+                    Console.Beep(750, 50);
                     break;
                 case ConsoleKey.D:
                     newX++;
+                    Console.Beep(700, 50);
                     break;
                 default:
                     return;
@@ -240,11 +260,14 @@ namespace EscapeRoomFinal
 
                 PrintMap();
                 Console.Clear();
-                Console.WriteLine("Congratulations ! You got the Key and are free ! Your Great! :)");
-                
+                Console.WriteLine("Congratulations ! You got the Key opened the Door and are free ! \n Your Great! :)");
+                gameWon = true;
+
+
             }
 
         }
+
     }
 }
 
