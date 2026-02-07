@@ -8,28 +8,28 @@ using System.Timers;
 
 namespace EscapeRoomFinal
 {
-    internal class Map
+    internal class Map 
     {
-        public char[,] map;
-        public int width;
-        public int length;
-        private bool correctInput = true; //???
+        private char[,] _map;
+        private int _width;
+        private int _length;
+        private bool UserInputtoInt = true;
         private bool correctWidth = false;
         private bool correctLength = false;
-        public bool playerHasKey;
+        private bool playerHasKey;
         public bool gameWon;
-        public char Wall = '#';
-        public char Floor = ' ';
-        public char Key = 'K';
-        public char Door = 'D';
-        public char Player = 'P';
-        public Vector2 keyPosition;
-        public Vector2 playerPosition;
-        public Vector2 doorPosition;
-        public Timer timer;
+        private char Wall = '#';
+        private char Floor = ' ';
+        private char Key = 'K';
+        private char Door = 'D';
+        private char Player = 'P';
+        private MapGrid keyPosition;
+        private MapGrid playerPosition;
+        private MapGrid doorPosition;
+        private KeySpawnTimer keytimer;
 
 
-        public Map()
+        public Map() // Initialisiert den Raum: fragt Maße ab, erzeugt die Map, setzt Tür/Spieler/Schlüssel, zeichnet alles und startet den Schlüssel-Timer.
         {
             SetRoomWidth();
             SetRoomLength();
@@ -39,23 +39,18 @@ namespace EscapeRoomFinal
             SetRandomKeyPosition();
             PlaceThings();
             PrintMap();
-            timer = new Timer(3000);
+            keytimer = new KeySpawnTimer(3000);
 
         }
-
-
-
-
-
-        private void SetRoomWidth()
+        private void SetRoomWidth() // Fragt die Breite vom User ab und wiederholt die Eingabe, bis eine Zahl zwischen 10 und 30 gültig ist.
         {
             string UserInput;
             Console.WriteLine("Please define the width of your Escaperoom in form of numbers between 10 and 30 and confirm with ENTER");
             do
             {
                 UserInput = Console.ReadLine()!;
-                correctInput = int.TryParse(UserInput, out width);
-                if (width > 10 && width < 30)
+                UserInputtoInt = int.TryParse(UserInput, out _width);
+                if (_width > 10 && _width < 30)
                 {
                     correctWidth = true;
                 }
@@ -64,19 +59,19 @@ namespace EscapeRoomFinal
                     Console.WriteLine("Sadly this was not a correct number. Define the width in form of NUMBERS BETWEEN 10 and 30(for example 15)");
                 }
             
-            } while (!correctInput || !correctWidth);
+            } while (!UserInputtoInt || !correctWidth);
             Console.Clear();
         }
 
-        private void SetRoomLength()
+        private void SetRoomLength() // Fragt die Höhe/Länge vom User ab und wiederholt die Eingabe, bis eine Zahl zwischen 10 und 30 gültig ist.
         {
             string UserInput;
-            Console.WriteLine("Good Job, now define the length of your Escaperoom in form of numbers and cofirm with ENTER");
+            Console.WriteLine("Good Job, now define the length of your Escaperoom in form of numbers between 10 - 30 and cofirm with ENTER");
             do
             {
                 UserInput = Console.ReadLine()!;
-                correctInput = int.TryParse(UserInput, out length);
-                if (length > 10 && length < 30)
+                UserInputtoInt = int.TryParse(UserInput, out _length);
+                if (_length > 10 && _length < 30)
                 {
                     correctLength = true;
                 }
@@ -84,23 +79,23 @@ namespace EscapeRoomFinal
                 {
                     Console.WriteLine("Sadly this was not a correct number. Define the width in form of NUMBERS BETWEEN 10 and 30(for example 15)");
                 }
-            } while (!correctInput || !correctLength);
+            } while (!UserInputtoInt || !correctLength);
             Console.Clear();
 
         }
-        public void GenerateMap()
+        public void GenerateMap() // Erstellt das 2D-Array der Map und füllt den Rand mit Wänden und das Innere mit Boden.
         {
-            map = new char[length, width];
+            _map = new char[_length, _width];
 
-            for (int y = 0; y < length; y++)
+            for (int y = 0; y < _length; y++)
             {
-                for (int x = 0; x < width; x++)
+                for (int x = 0; x < _width; x++)
                 {
-                    if (y == 0 || y == length - 1 || x == 0 || x == width - 1)
+                    if (y == 0 || y == _length - 1 || x == 0 || x == _width - 1)
                     {
-                        map[y, x] = Wall;
+                        _map[y, x] = Wall;
                     }
-                    else map[y, x] = Floor;
+                    else _map[y, x] = Floor;
                 }
 
             }
@@ -109,7 +104,7 @@ namespace EscapeRoomFinal
 
         private void SetRandomDoor() // Definiert am Rand der Karte eine zufällige Position für die Tür.
         {
-            Random rand = new Random();
+            Random rand = new();
 
             int side = rand.Next(4);
             int doorY = 0;
@@ -119,94 +114,89 @@ namespace EscapeRoomFinal
             {
                 case 0: // Oben
                     doorY = 0;
-                    doorX = rand.Next(1, length - 1);
+                    doorX = rand.Next(1, _length - 1);
                     break;
                 case 1: // Unten    
-                    doorY = width - 1;
-                    doorX = rand.Next(1, length - 1);
+                    doorY = _width - 1;
+                    doorX = rand.Next(1, _length - 1);
                     break;
                 case 2: // Links
-                    doorY = rand.Next(1, width - 1);
+                    doorY = rand.Next(1, _width - 1);
                     doorX = 0;
                     break;
                 case 3: // Rechts
-                    doorY = rand.Next(1, width - 1);
-                    doorX = length - 1;
+                    doorY = rand.Next(1, _width - 1);
+                    doorX = _length - 1;
                     break;
 
             }
-            doorPosition = new Vector2(doorY, doorX);
+            doorPosition = new MapGrid(doorY, doorX);
         }
 
-        public Vector2 SetRandomPlayerPosition()
+        public MapGrid SetRandomPlayerPosition() // Setzt den Spieler zufällig auf eine begehbare Innenfeld-Position (nicht auf Wänden/Rand).
         {
-            Random random = new Random();
+            Random random = new();
             int playerPosY;
             int playerPosX;
 
-            playerPosY = random.Next(1, length - 2); //Random Zahl zwischen Index 1 auf yAchse und der Länge des Raumes - 2 Indexfelder .. damit der Spieler innerhalb des begehbaren Boden spawnt und nicht in der Wand oder Tür 
-            playerPosX = random.Next(1, width - 2);
+            playerPosY = random.Next(1, _length - 2); //Generiert eine Random Zahl zwischen Index 1 auf Y Achse und der Länge des Raumes - 2 Indexfelder .. damit der Spieler innerhalb des begehbaren Boden spawnt und nicht in der Wand oder Tür 
+            playerPosX = random.Next(1, _width - 2);
 
-            return playerPosition = new Vector2(playerPosX, playerPosY);
+            return playerPosition = new MapGrid(playerPosX, playerPosY);
         }
 
-        public Vector2 SetRandomKeyPosition()
+        public MapGrid SetRandomKeyPosition() // Setzt den Schlüssel zufällig im Innenbereich und stellt sicher, dass er nicht auf der Spielerposition spawnt.
         {
-            Random random = new Random();
+            Random random = new();
             int keyPositionY = 0;
             int keyPositionX = 0;
             bool samePos = true;
 
             while (samePos) //während samePos = true 
             {
-                keyPositionY = random.Next(1, length - 2);
-                keyPositionX = random.Next(1, width - 2);
+                keyPositionY = random.Next(1, _length - 2);
+                keyPositionX = random.Next(1, _width - 2);
                 samePos = (keyPositionY == (int)playerPosition.Y) && (keyPositionX == (int)playerPosition.X); //Bei unterschiedlicher Pos ist samePos = false und while beendet sich && Prüft ob Spieler und Schlüssel auf selber Position spawnen
-
             }
-            return keyPosition = new Vector2(keyPositionX, keyPositionY);
-
+            return keyPosition = new MapGrid(keyPositionX, keyPositionY);
         }
-        private void PlaceThings()// Plaziert die vorher instanzierten Objekte auf den zugewiesenen Indexpositionen auf der Map
+        private void PlaceThings() // Platziert Tür, Spieler und Schlüssel an ihren aktuellen Positionen in der Map.
         {
-            map[(int)doorPosition.Y, (int)doorPosition.X] = Door;
-            map[(int)playerPosition.Y, (int)playerPosition.X] = Player;
-            map[(int)keyPosition.Y, (int)keyPosition.X] = Key;
+            _map[(int)doorPosition.Y, (int)doorPosition.X] = Door;
+            _map[(int)playerPosition.Y, (int)playerPosition.X] = Player;
+            _map[(int)keyPosition.Y, (int)keyPosition.X] = Key;
         }
 
-        public void PrintMap()
+        public void PrintMap() // Gibt die Map zeilenweise in der Konsole aus.
         {
             Console.SetCursorPosition(0, 0);
-            for (int y = 0; y < map.GetLength(0); y++)
+            for (int y = 0; y < _map.GetLength(0); y++)
             {
                 Console.WriteLine();
-                for (int x = 0; x < map.GetLength(1); x++)
+                for (int x = 0; x < _map.GetLength(1); x++)
                 {
-                    Console.Write(map[y, x]);
+                    Console.Write(_map[y, x]);
                 }
             }
-
-
         }
-        public void HasKey()
+        public void HasKey() // Prüft, ob der Spieler auf dem Schlüssel steht, und setzt dann den bool playerHasKey auf true.
         {
             if (playerPosition.X == keyPosition.X && playerPosition.Y == keyPosition.Y)
             {
                 playerHasKey = true;
-
             }
         }
 
-
-        public void PlayerMovement()
+        public void PlayerMovement()  // Liest eine Bewegungstaste (W/A/S/D), berechnet die neue Position, verhindert Laufen durch Wände,
+                                      // aktualisiert die Map und prüft ob der Spieler die Tür mit dem Schlüssel öffnen kann.
         {
-            if (timer.checkiftimerisdone())
+            if (keytimer.CheckIfTimerIsDone())
             {
                 if (!playerHasKey)
                 {
-                    map[keyPosition.Y, keyPosition.X] = Floor;
+                    _map[keyPosition.Y, keyPosition.X] = Floor;
                     SetRandomKeyPosition();
-                    timer = new Timer(3000);
+                    keytimer = new KeySpawnTimer(3000);
                     PlaceThings();
                     PrintMap();
                 }
@@ -220,18 +210,22 @@ namespace EscapeRoomFinal
             switch (key)
             {
                 case ConsoleKey.W:
+                case ConsoleKey.UpArrow:
                     newY--;
                     Console.Beep(800, 50);
                     break;
                 case ConsoleKey.S:
+                case ConsoleKey.DownArrow:
                     newY++;
                     Console.Beep(600, 50);
                     break;
                 case ConsoleKey.A:
+                case ConsoleKey.LeftArrow:
                     newX--;
                     Console.Beep(750, 50);
                     break;
                 case ConsoleKey.D:
+                case ConsoleKey.RightArrow:
                     newX++;
                     Console.Beep(700, 50);
                     break;
@@ -239,24 +233,24 @@ namespace EscapeRoomFinal
                     return;
             }
 
-            if (map[newY, newX] != Wall && map[newY, newX] != Door)
+            if (_map[newY, newX] != Wall && _map[newY, newX] != Door)
             {
-                map[playerPosition.Y, playerPosition.X] = Floor;
+                _map[playerPosition.Y, playerPosition.X] = Floor;
 
                 playerPosition.X = newX;
                 playerPosition.Y = newY;
 
-                map[newY, newX] = Player;
+                _map[newY, newX] = Player;
 
                 PrintMap();
             }
-            if (map[newY, newX] == Door && playerHasKey)
+            if (_map[newY, newX] == Door && playerHasKey)
             {
-                map[playerPosition.Y, playerPosition.X] = Floor;
+                _map[playerPosition.Y, playerPosition.X] = Floor;
                 playerPosition.X = newX;
                 playerPosition.Y = newY;
 
-                map[newY, newX] = Player;
+                _map[newY, newX] = Player;
 
                 PrintMap();
                 Console.Clear();
